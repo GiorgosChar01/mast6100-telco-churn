@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Predicting Customer Churn</title>
+<style>
+@page { size: 338.7mm 190.5mm; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #17324a; }
+.slide {
+  width: 338.7mm; height: 190.5mm; padding: 12mm 15mm;
+  page-break-after: always; position: relative; overflow: hidden;
+  background: #ffffff;
+}
+.slide:last-child { page-break-after: auto; }
+.kicker { font-size: 11pt; letter-spacing: 1.4px; text-transform: uppercase;
+          color: #b35c00; font-weight: 700; margin-bottom: 2mm; }
+h1 { font-size: 30pt; line-height: 1.08; margin: 0 0 3mm 0; color: #174a6e; }
+h2 { font-size: 22pt; line-height: 1.1; margin: 0 0 4mm 0; color: #174a6e; }
+h3 { font-size: 14pt; margin: 0 0 2mm 0; color: #174a6e; }
+p, li { font-size: 14.5pt; line-height: 1.32; }
+ul { margin: 2mm 0 0 6mm; padding: 0; }
+li { margin-bottom: 2.4mm; }
+.small { font-size: 11pt; color: #455a64; }
+.footer { position: absolute; bottom: 7mm; left: 15mm; right: 15mm;
+          display: flex; justify-content: space-between; font-size: 9pt; color: #607d8b;
+          border-top: 0.6px solid #cfd8dc; padding-top: 2mm; }
+.accent { color: #b35c00; font-weight: 700; }
+.two-col { display: grid; grid-template-columns: 1.05fr 1fr; gap: 9mm; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; }
+.card { background: #f3f7fa; border-left: 3px solid #174a6e; padding: 3.5mm 4mm;
+        border-radius: 1.5mm; }
+.card p { font-size: 11.5pt; line-height: 1.25; margin: 0; }
+.card h3 { font-size: 12.5pt; margin-bottom: 1.2mm; }
+.figure-row { display: flex; gap: 5mm; justify-content: center; align-items: center; }
+.figure-row img { max-height: 73mm; max-width: 100%; object-fit: contain; }
+.caption { font-size: 9pt; color: #546e7a; text-align: center; margin-top: 1.5mm; }
+.big-number { font-size: 27pt; font-weight: 700; color: #b35c00; line-height: 1; }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; line-height: 1.15; }
+th { background: #e8eef3; color: #174a6e; text-align: left; padding: 1.4mm 1.6mm;
+     border-bottom: 0.8px solid #90a4ae; }
+td { padding: 1.2mm 1.6mm; border-bottom: 0.4px solid #dde3e8; }
+tr:nth-child(even) td { background: #fafbfc; }
+.title-slide { background: linear-gradient(135deg, #f7f9fb 0%, #eaf1f6 100%); }
+.title-slide h1 { font-size: 38pt; margin-top: 8mm; }
+.title-slide .subtitle { font-size: 17pt; color: #455a64; margin-bottom: 8mm; }
+.title-slide .author { font-size: 13pt; color: #174a6e; font-weight: 600; }
+.title-slide .meta { font-size: 10.5pt; color: #607d8b; margin-top: 2mm; }
+.quote { font-size: 15.5pt; color: #174a6e; font-style: italic; border-left: 3px solid #b35c00;
+         padding-left: 5mm; margin: 4mm 0; }
+.tag { display: inline-block; background: #174a6e; color: white; font-size: 9pt;
+       padding: 1mm 2.5mm; border-radius: 2mm; margin-right: 1mm; }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1 -->
+<section class="slide title-slide">
+  <div class="kicker">MAST6100 · Individual Mini Project</div>
+  <h1>Predicting Customer Churn</h1>
+  <div class="subtitle">Classical classifiers versus a deep neural network on 7,043 telecom customers</div>
+  <div class="author">Giorgos Charalampous</div>
+  <div class="meta">9 December 2026 &nbsp;|&nbsp; IBM Telco Customer Churn &nbsp;|&nbsp; R 4.5.2</div>
+  <div class="quote">Can we rank customers by churn risk well enough to support retention decisions — and does deep learning help?</div>
+  <div class="two-col" style="margin-top:8mm">
+    <div>
+      <h3>Research questions</h3>
+      <ul>
+        <li><b>RQ1:</b> Which account and service characteristics are associated with churn?</li>
+        <li><b>RQ2:</b> How do a GLM, LDA, random forest, gradient boosting, SVM and a deep network compare out of sample?</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Why it matters</h3>
+      <ul>
+        <li>Retention is cheaper than acquisition; a ranking supports targeted offers.</li>
+        <li>Accuracy alone is misleading when only 26.5% of customers churn.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>MAST6100 · Individual Mini Project</span><span>1 / 5</span></div>
+</section>
+
+<!-- SLIDE 2 -->
+<section class="slide">
+  <div class="kicker">Data and exploratory analysis</div>
+  <h2>A large, imbalanced, service-level dataset</h2>
+  <div class="two-col">
+    <div>
+      <ul>
+        <li><b>Source:</b> IBM Telco Customer Churn (Kaggle / IBM GitHub).</li>
+        <li><b>Sample:</b> 7,043 customers; 19 predictors; binary target.</li>
+        <li><b>Class balance:</b> 26.5% churn / 73.5% no churn.</li>
+        <li><b>Missing:</b> 11 TotalCharges cells (0.16%), median-imputed after the split.</li>
+        <li><b>Split:</b> stratified 70/30 — 4,931 train / 2,112 test.</li>
+        <li><b>Preprocessing:</b> structural “No internet/phone service” levels recoded to “No”; dummy variables; scaling for SVM/NN.</li>
+      </ul>
+      <p class="small" style="margin-top:4mm"><b>Limitations:</b> one provider, cross-section, no cost matrix, observational associations only.</p>
+    </div>
+    <div>
+      <div class="figure-row">
+        <img src="../figures/churn_by_contract.png" style="width:49%">
+        <img src="../figures/churn_by_tenure.png" style="width:49%">
+      </div>
+      <div class="caption">Churn is 42.7% on month-to-month contracts vs 2.8% on two-year contracts, and falls sharply with tenure.</div>
+      <div class="three-col" style="margin-top:4mm">
+        <div class="card"><div class="big-number">41.9%</div><p>fibre-optic churn</p></div>
+        <div class="card"><div class="big-number">45.3%</div><p>electronic-check churn</p></div>
+        <div class="card"><div class="big-number">6.6%</div><p>churn after 60 months</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Data: IBM Telco Customer Churn</span><span>2 / 5</span></div>
+</section>
+
+<!-- SLIDE 3 -->
+<section class="slide">
+  <div class="kicker">Methodology</div>
+  <h2>Six classifiers, one honest test set</h2>
+  <div class="three-col">
+    <div class="card">
+      <h3>Logistic GLM</h3>
+      <p>logit(p) = x<sup>T</sup>β; maximum likelihood. Linear and spline specifications; odds ratios and calibration.</p>
+    </div>
+    <div class="card">
+      <h3>LDA</h3>
+      <p>Gaussian classes with a shared covariance Σ; linear discriminant δ<sub>k</sub>(x).</p>
+    </div>
+    <div class="card">
+      <h3>Random forest</h3>
+      <p>500 bootstrapped trees; random mtry; OOB tuning (m = 2); permutation importance.</p>
+    </div>
+    <div class="card">
+      <h3>Gradient boosting</h3>
+      <p>Additive trees on the logistic loss; shrinkage 0.01; depth 3; 872 trees selected by 5-fold CV.</p>
+    </div>
+    <div class="card">
+      <h3>SVM (RBF)</h3>
+      <p>Soft-margin maximum margin with K(x,x′) = exp(−γ||x−x′||²); 5-fold CV for C and γ.</p>
+    </div>
+    <div class="card">
+      <h3>Deep neural network</h3>
+      <p>Two hidden layers (32, 16), sigmoid activations, cross-entropy, mini-batch RPROP, 300 epochs.</p>
+    </div>
+  </div>
+  <div style="margin-top:7mm; background:#f3f7fa; padding:4mm 6mm; border-radius:2mm">
+    <b>Validation:</b> stratified 70/30 split; tuning only on training data; test AUC, PR-AUC, Brier score, calibration slope and threshold metrics; DeLong tests for AUC differences.
+  </div>
+  <div class="footer"><span>All models use the same training/test split</span><span>3 / 5</span></div>
+</section>
+
+<!-- SLIDE 4 -->
+<section class="slide">
+  <div class="kicker">Results</div>
+  <h2>Boosting wins narrowly; the deep network does not</h2>
+  <div class="two-col" style="grid-template-columns:1.18fr 1fr">
+    <div>
+      <table>
+        <tr><th>Model</th><th>AUC</th><th>PR-AUC</th><th>Brier</th><th>Cal. slope</th></tr>
+        <tr><td>Gradient boosting</td><td><b>0.853</b></td><td><b>0.676</b></td><td><b>0.132</b></td><td>1.06</td></tr>
+        <tr><td>GLM (spline)</td><td>0.852</td><td>0.663</td><td>0.133</td><td>0.98</td></tr>
+        <tr><td>Logistic regression</td><td>0.847</td><td>0.652</td><td>0.135</td><td>1.00</td></tr>
+        <tr><td>Random forest</td><td>0.846</td><td>0.666</td><td>0.135</td><td>1.20</td></tr>
+        <tr><td>Deep neural network</td><td>0.842</td><td>0.642</td><td>0.137</td><td>1.05</td></tr>
+        <tr><td>LDA</td><td>0.837</td><td>0.637</td><td>0.140</td><td>0.88</td></tr>
+        <tr><td>SVM (RBF)</td><td>0.836</td><td>0.639</td><td>0.139</td><td>0.97</td></tr>
+      </table>
+      <p class="small" style="margin-top:3mm">GBM vs linear GLM: ΔAUC = 0.007 (DeLong p = 0.011). GBM vs spline GLM: p = 0.43. DNN vs linear GLM: p = 0.010 (worse).</p>
+      <p class="small">At the training Youden threshold, GBM: 76.2% accuracy, 78.4% sensitivity, 75.5% specificity.</p>
+    </div>
+    <div>
+      <div class="figure-row"><img src="../figures/model_auc_comparison.png" style="width:100%"></div>
+      <div class="caption">Test AUC with 95% DeLong intervals. The top four models overlap substantially.</div>
+      <div class="card" style="margin-top:6mm">
+        <h3>Calibration</h3>
+        <p>Slopes 0.98–1.06 for the GLM, spline GLM, GBM, SVM and neural network. Random forest is over-confident at high risk (1.20); LDA is under-confident (0.88).</p>
+      </div>
+      <p class="small" style="margin-top:4mm">At the 0.5 cutoff all models are about 80% accurate but find only about 50% of churners; the Youden threshold trades precision for recall.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Held-out test set: 2,112 customers</span><span>4 / 5</span></div>
+</section>
+
+<!-- SLIDE 5 -->
+<section class="slide">
+  <div class="kicker">Comparison and conclusions</div>
+  <h2>Use the simplest model that earns its complexity</h2>
+  <div class="two-col">
+    <div>
+      <h3>What the comparison shows</h3>
+      <ul>
+        <li><b>Classical models are competitive:</b> GBM 0.853, spline GLM 0.852, linear GLM 0.847 — the top three overlap.</li>
+        <li><b>Deep learning does not help</b> at this sample size: 0.842 AUC, below the linear GLM.</li>
+        <li><b>Assumptions matter:</b> LDA and SVM are 0.016–0.017 AUC lower; random forest is over-confident.</li>
+        <li><b>Nonlinearity is real:</b> splines improve the GLM; boosting captures tenure and contract effects.</li>
+      </ul>
+      <h3 style="margin-top:5mm">Drivers</h3>
+      <p>Tenure, contract type, fibre-optic internet, electronic-check payment, monthly charges, online security and tech support. Month-to-month and fibre customers are the priority segments.</p>
+    </div>
+    <div>
+      <div class="figure-row"><img src="../figures/pdp_tenure.png" style="width:100%"></div>
+      <div class="caption">Partial dependence: churn risk falls steeply with tenure.</div>
+      <div style="background:#f3f7fa; padding:4mm; border-radius:2mm; margin-top:3mm">
+        <b>Recommendation:</b> deploy a calibrated GLM or GBM score; choose the threshold from retention capacity and cost; monitor calibration and drift. Deep learning is not justified here.
+      </div>
+      <p class="small" style="margin-top:3mm"><b>Limits:</b> observational, one provider, no time dimension; VIFs above 700 for the full GLM mean coefficients are descriptive, not causal.</p>
+      <p class="small"><b>Code:</b> github.com/GiorgosChar01/mast6100-telco-churn</p>
+    </div>
+  </div>
+  <div class="footer"><span>MAST6100 · Individual Mini Project</span><span>5 / 5</span></div>
+</section>
+
+</body>
+</html>
