@@ -83,7 +83,7 @@ Rscript code/04_diagnostics.R
 Rscript code/05_interpretation.R
 ```
 
-The full model run takes several minutes because the SVM grid and GBM
+The full model run can take 20–40 minutes because the SVM grid and GBM
 cross-validation are fitted inside the script. All random operations use seed
 `6100`.
 

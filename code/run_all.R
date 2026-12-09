@@ -5,7 +5,7 @@
 # or:
 #   Rscript code/run_all.R
 #
-# The pipeline takes several minutes because the SVM grid and GBM
+# The pipeline can take 20–40 minutes because the SVM grid and GBM
 # cross-validation are fitted inside 03_models.R.
 ################################################################################
 
