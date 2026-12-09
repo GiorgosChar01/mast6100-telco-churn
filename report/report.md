@@ -65,13 +65,13 @@ Churn is strongly associated with contract type, tenure, internet service and pa
 </div>
 <div class="caption">**Figure 1.** Churn rate by contract type and tenure band. Both variables show large, monotone differences.</div>
 
+Churners have shorter tenure (mean 18.0 vs 37.6 months), pay higher monthly charges (mean \$74.44 vs \$61.27) and have lower total charges (mean \$1,532 vs \$2,553), reflecting their shorter time with the company (Figure 3). The numeric predictors are correlated: tenure and TotalCharges have r = 0.83, and MonthlyCharges and TotalCharges have r = 0.65. This is structural rather than accidental: TotalCharges is approximately tenure times monthly charges. It warns that individual GLM coefficients for these variables will be unstable; tree models and regularisation are better suited to prediction.
+
 <div class="figure-row">
 <img src="../figures/churn_by_internet.png" style="width:49%">
 <img src="../figures/churn_by_payment.png" style="width:49%">
 </div>
 <div class="caption">**Figure 2.** Churn rate by internet service and payment method. Fibre-optic service and electronic-check payment are high-risk groups.</div>
-
-Churners have shorter tenure (mean 18.0 vs 37.6 months), pay higher monthly charges (mean \$74.44 vs \$61.27) and have lower total charges (mean \$1,532 vs \$2,553), reflecting their shorter time with the company (Figure 3). The numeric predictors are correlated: tenure and TotalCharges have \(r=0.83\), and MonthlyCharges and TotalCharges have \(r=0.65\). This is structural rather than accidental: TotalCharges is approximately tenure times monthly charges. It warns that individual GLM coefficients for these variables will be unstable; tree models and regularisation are better suited to prediction.
 
 <div class="figure-row">
 <img src="../figures/numeric_by_churn.png" style="width:100%">
@@ -188,7 +188,7 @@ The linearity test strongly rejects the linear GLM: adding natural splines for t
 Gradient boosting has the highest AUC and PR-AUC, but its advantage over the linear GLM is only **0.007 AUC** (DeLong <i>p</i> = 0.011); the spline GLM is statistically indistinguishable from boosting (0.852 vs 0.853, <i>p</i> = 0.43). The deep network is **worse** than the linear GLM (0.842 vs 0.847, <i>p</i> = 0.010) and does not justify its extra complexity. LDA and SVM are the weakest, consistent with their assumptions and the binary/dummy nature of many predictors.
 
 <div class="figure-row">
-<img src="../figures/model_auc_comparison.png" style="width:60%">
+<img src="../figures/model_auc_comparison.png" style="width:85%">
 </div>
 <div class="caption">**Figure 4.** Test-set AUC with 95% DeLong intervals. The top four models overlap substantially.</div>
 
@@ -201,7 +201,7 @@ Gradient boosting has the highest AUC and PR-AUC, but its advantage over the lin
 Calibration is good for the GLM, spline GLM, gradient boosting, SVM and neural network (slopes 0.98–1.06). The random forest is over-confident at high predicted risk (slope 1.20), and LDA is under-confident (slope 0.88). The Brier score ranks the models similarly to AUC, with gradient boosting best and LDA/SVM worst.
 
 <div class="figure-row">
-<img src="../figures/calibration.png" style="width:60%">
+<img src="../figures/calibration.png" style="width:80%">
 </div>
 <div class="caption">**Figure 6.** Calibration by deciles of predicted risk. The dashed diagonal is perfect calibration.</div>
 
@@ -225,7 +225,7 @@ Gradient-boosting importance and partial dependence agree with the EDA. Tenure i
 The linear GLM odds ratios point in the same direction but must be read cautiously. Contract and service variables are strongly associated with churn, yet some confidence intervals are very wide (for example, fibre-optic service) because monthly charges are a deterministic function of the service portfolio and several service indicators are structurally related. The maximum VIF in the full dummy design is above 700; the GLM is therefore a descriptive/predictive benchmark, not a causal model. The forest/boosting importance and partial-dependence curves are more trustworthy for ranking drivers.
 
 <div class="figure-row">
-<img src="../figures/glm_odds_ratios.png" style="width:60%">
+<img src="../figures/glm_odds_ratios.png" style="width:75%">
 </div>
 <div class="caption">**Figure 9.** Linear GLM odds ratios with 95% confidence intervals. Wide intervals reflect structural collinearity; the figure is descriptive.</div>
 
