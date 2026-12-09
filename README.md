@@ -46,6 +46,7 @@ interpretability on customers not used for fitting?
 | `report/report.md`, `report.css` | Report source and print styles. |
 | `slides/slides.pdf` | Five-slide deck. |
 | `slides/slides.html` | Slide source. |
+| `GITHUB_SETUP.md` | Exact steps to create the public repository and push. |
 | `output/` | Intermediate fits and generated outputs (large `.rds` files ignored by Git). |
 
 ## Requirements
