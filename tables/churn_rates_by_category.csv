@@ -1,0 +1,37 @@
+"variable","level","n","churn_rate"
+"gender","Female",3488,0.26920871559633
+"gender","Male",3555,0.261603375527426
+"SeniorCitizen","No",5901,0.236061684460261
+"SeniorCitizen","Yes",1142,0.416812609457093
+"Partner","No",3641,0.329579785773139
+"Partner","Yes",3402,0.196649029982363
+"Dependents","No",4933,0.31279140482465
+"Dependents","Yes",2110,0.154502369668246
+"PhoneService","No",682,0.249266862170088
+"PhoneService","Yes",6361,0.26709636849552
+"MultipleLines","No",4072,0.25024557956778
+"MultipleLines","Yes",2971,0.286098956580276
+"InternetService","DSL",2421,0.189591078066914
+"InternetService","Fiber optic",3096,0.418927648578811
+"InternetService","No",1526,0.0740498034076016
+"OnlineSecurity","No",5024,0.313296178343949
+"OnlineSecurity","Yes",2019,0.146111936602278
+"OnlineBackup","No",4614,0.29172084958821
+"OnlineBackup","Yes",2429,0.215314944421573
+"DeviceProtection","No",4621,0.286518069681887
+"DeviceProtection","Yes",2422,0.225020644095789
+"TechSupport","No",4999,0.311862372474495
+"TechSupport","Yes",2044,0.151663405088063
+"StreamingTV","No",4336,0.243311808118081
+"StreamingTV","Yes",2707,0.300701884004433
+"StreamingMovies","No",4311,0.243794943168638
+"StreamingMovies","Yes",2732,0.299414348462665
+"Contract","Month-to-month",3875,0.427096774193548
+"Contract","One year",1473,0.112695179904956
+"Contract","Two year",1695,0.0283185840707965
+"PaperlessBilling","No",2872,0.163300835654596
+"PaperlessBilling","Yes",4171,0.335650923040038
+"PaymentMethod","Bank transfer (automatic)",1544,0.167098445595855
+"PaymentMethod","Credit card (automatic)",1522,0.152431011826544
+"PaymentMethod","Electronic check",2365,0.452854122621564
+"PaymentMethod","Mailed check",1612,0.19106699751861
