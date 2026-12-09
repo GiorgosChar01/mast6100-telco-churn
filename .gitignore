@@ -1,0 +1,18 @@
+# Generated intermediates and submission ZIP (not needed in git)
+output/
+MAST6100_Telco_Churn_Project.zip
+
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+Rplots.pdf
+
+# Temporary report test files
+report/test.*
+report/mathtest.*
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+~$*
