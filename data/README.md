@@ -22,7 +22,7 @@
 ## Quality
 
 - Target balance: 1,869 churn (26.5%) and 5,174 non-churn (73.5%).
-- No duplicate rows after removing `customerID`.
+- 22 duplicate rows after removing `customerID`; they are retained because there is no stable customer key to distinguish repeated customers from different customers with identical values.
 - 11 blank `TotalCharges` cells (0.16%). They are converted to `NA` and imputed
   with the **training-set median** after the split; the same value is used in the
   test set.

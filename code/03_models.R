@@ -130,7 +130,9 @@ rf_oob <- vapply(rf_list, function(f) {
 rf_tune <- data.frame(mtry = rf_grid, oob_auc = rf_oob)
 rf_best <- rf_list[[which.max(rf_oob)]]
 p_rf    <- predict(rf_best, test)$predictions[, "Yes"]
-p_rf_tr <- predict(rf_best, train)$predictions[, "Yes"]
+# Use OOB probabilities on the training set for the Youden threshold. In-sample
+# fitted probabilities are over-optimistic for a flexible model such as a forest.
+p_rf_tr <- rf_best$predictions[, "Yes"]
 
 # ---------------------------------------------------------------------------
 # 4. Gradient boosting (5-fold CV for number of trees)
@@ -147,7 +149,10 @@ gbm_fit <- gbm(
 )
 best_iter <- gbm.perf(gbm_fit, method = "cv", plot.it = FALSE)
 p_gbm    <- predict(gbm_fit, newdata = gbm_test, n.trees = best_iter, type = "response")
-p_gbm_tr <- predict(gbm_fit, newdata = gbm_data, n.trees = best_iter, type = "response")
+# cv.fitted contains the cross-validated linear predictor (log-odds) for each
+# training customer. Convert it to a probability and use it for the threshold;
+# this avoids choosing the cutoff on overfitted in-sample predictions.
+p_gbm_tr <- plogis(gbm_fit$cv.fitted)
 
 # ---------------------------------------------------------------------------
 # 5. Support vector machine (manual 5-fold CV for cost and gamma)
@@ -155,7 +160,10 @@ p_gbm_tr <- predict(gbm_fit, newdata = gbm_data, n.trees = best_iter, type = "re
 cat("Fitting SVM...\n")
 set.seed(6100)
 svm_folds <- createFolds(y_train, k = 5, list = TRUE, returnTrain = FALSE)
-svm_grid <- expand.grid(cost = c(0.01, 0.1, 1), gamma = c(0.001, 0.01, 0.1))
+# The earlier grid selected C at its edge, so the grid is extended upwards in C
+# and downwards in gamma.
+svm_grid <- expand.grid(cost = c(0.1, 0.3, 1, 3, 10),
+                        gamma = c(0.001, 0.003, 0.01))
 svm_cv <- apply(svm_grid, 1, function(g) {
   aucs <- vapply(svm_folds, function(valid) {
     fit <- svm(x = X_train_z[-valid, , drop = FALSE], y = y_train[-valid],
@@ -182,8 +190,8 @@ p_svm_tr <- attr(predict(svm_fit, X_train_z, probability = TRUE), "probabilities
 # ---------------------------------------------------------------------------
 cat("Tuning and fitting deep neural network...\n")
 set.seed(6100)
-dnn_folds <- createFolds(y_train, k = 3, list = TRUE, returnTrain = FALSE)
-dnn_configs <- list(c(16, 8), c(32, 16))
+dnn_folds <- createFolds(y_train, k = 5, list = TRUE, returnTrain = FALSE)
+dnn_configs <- list(c(8, 4), c(16, 8), c(32, 16))
 dnn_cv <- lapply(dnn_configs, function(hid) {
   aucs <- vapply(dnn_folds, function(valid) {
     capture.output({
