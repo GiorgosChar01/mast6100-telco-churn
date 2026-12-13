@@ -14,13 +14,13 @@ interpretability on customers not used for fitting?
 ## Key findings
 
 - 7,043 customers, 19 predictors, 26.5% churn.
-- Gradient boosting: test AUC **0.853** (95% CI 0.836–0.870), PR-AUC **0.676**,
+- Gradient boosting: test AUC **0.853** (95% CI 0.836–0.870), PR-AUC **0.674**,
   Brier **0.132**.
 - Spline GLM: AUC **0.852**; statistically indistinguishable from boosting
   (DeLong p = 0.43).
 - Linear GLM: AUC **0.847**.
 - Deep neural network: AUC **0.842**, below the linear GLM (p = 0.010).
-- LDA 0.837; SVM 0.836.
+- LDA 0.837; SVM 0.835.
 - Drivers: tenure, contract type, fibre-optic internet, electronic-check
   payment, monthly charges, online security and tech support.
 - Recommendation: deploy a calibrated GLM or gradient-boosting score, choose the
@@ -46,7 +46,6 @@ interpretability on customers not used for fitting?
 | `report/report.md`, `report.css` | Report source and print styles. |
 | `slides/slides.pdf` | Five-slide deck. |
 | `slides/slides.html` | Slide source. |
-| `GITHUB_SETUP.md` | Exact steps to create the public repository and push. |
 | `output/` | Intermediate fits and generated outputs (large `.rds` files ignored by Git). |
 
 ## Requirements

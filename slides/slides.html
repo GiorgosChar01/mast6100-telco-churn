@@ -132,7 +132,7 @@ tr:nth-child(even) td { background: #fafbfc; }
     </div>
     <div class="card">
       <h3>Gradient boosting</h3>
-      <p>Additive trees on the logistic loss; shrinkage 0.01; depth 3; 872 trees selected by 5-fold CV.</p>
+      <p>Additive trees on the logistic loss; shrinkage 0.01; depth 3; 812 trees selected by 5-fold CV.</p>
     </div>
     <div class="card">
       <h3>SVM (RBF)</h3>
@@ -140,7 +140,7 @@ tr:nth-child(even) td { background: #fafbfc; }
     </div>
     <div class="card">
       <h3>Deep neural network</h3>
-      <p>Two hidden layers (32, 16), sigmoid activations, cross-entropy, mini-batch RPROP, 300 epochs.</p>
+      <p>Two hidden layers (32, 16), sigmoid activations, cross-entropy, mini-batch gradient descent with momentum, fixed 300 epochs.</p>
     </div>
   </div>
   <div style="margin-top:7mm; background:#f3f7fa; padding:4mm 6mm; border-radius:2mm">
@@ -157,23 +157,23 @@ tr:nth-child(even) td { background: #fafbfc; }
     <div>
       <table>
         <tr><th>Model</th><th>AUC</th><th>PR-AUC</th><th>Brier</th><th>Cal. slope</th></tr>
-        <tr><td>Gradient boosting</td><td><b>0.853</b></td><td><b>0.676</b></td><td><b>0.132</b></td><td>1.06</td></tr>
+        <tr><td>Gradient boosting</td><td><b>0.853</b></td><td><b>0.674</b></td><td><b>0.132</b></td><td>1.06</td></tr>
         <tr><td>GLM (spline)</td><td>0.852</td><td>0.663</td><td>0.133</td><td>0.98</td></tr>
         <tr><td>Logistic regression</td><td>0.847</td><td>0.652</td><td>0.135</td><td>1.00</td></tr>
-        <tr><td>Random forest</td><td>0.846</td><td>0.666</td><td>0.135</td><td>1.20</td></tr>
+        <tr><td>Random forest</td><td>0.846</td><td>0.666</td><td>0.135</td><td>1.23</td></tr>
         <tr><td>Deep neural network</td><td>0.842</td><td>0.642</td><td>0.137</td><td>1.05</td></tr>
         <tr><td>LDA</td><td>0.837</td><td>0.637</td><td>0.140</td><td>0.88</td></tr>
-        <tr><td>SVM (RBF)</td><td>0.836</td><td>0.639</td><td>0.139</td><td>0.97</td></tr>
+        <tr><td>SVM (RBF)</td><td>0.835</td><td>0.641</td><td>0.139</td><td>1.01</td></tr>
       </table>
-      <p class="small" style="margin-top:3mm">GBM vs linear GLM: ΔAUC = 0.007 (DeLong p = 0.011). GBM vs spline GLM: p = 0.43. DNN vs linear GLM: p = 0.010 (worse).</p>
-      <p class="small">At the training Youden threshold, GBM: 76.2% accuracy, 78.4% sensitivity, 75.5% specificity.</p>
+      <p class="small" style="margin-top:3mm">GBM vs linear GLM: ΔAUC = 0.007 (DeLong p = 0.010). GBM vs spline GLM: p = 0.43. DNN vs linear GLM: p = 0.010 (worse).</p>
+      <p class="small">At its out-of-sample Youden threshold, GBM: 75.2% accuracy, 83.0% sensitivity, 72.4% specificity.</p>
     </div>
     <div>
       <div class="figure-row"><img src="../figures/model_auc_comparison.png" style="width:100%"></div>
       <div class="caption">Test AUC with 95% DeLong intervals. The top four models overlap substantially.</div>
       <div class="card" style="margin-top:6mm">
         <h3>Calibration</h3>
-        <p>Slopes 0.98–1.06 for the GLM, spline GLM, GBM, SVM and neural network. Random forest is over-confident at high risk (1.20); LDA is under-confident (0.88).</p>
+        <p>Slopes 0.98–1.06 for the GLM, spline GLM, GBM, SVM and neural network. A slope above 1 means predictions are too moderate: random forest (1.23) is under-confident. LDA (0.88) is over-confident.</p>
       </div>
       <p class="small" style="margin-top:4mm">At the 0.5 cutoff all models are about 80% accurate but find only about 50% of churners; the Youden threshold trades precision for recall.</p>
     </div>
@@ -191,7 +191,7 @@ tr:nth-child(even) td { background: #fafbfc; }
       <ul>
         <li><b>Classical models are competitive:</b> GBM 0.853, spline GLM 0.852, linear GLM 0.847 — the top three overlap.</li>
         <li><b>Deep learning does not help</b> at this sample size: 0.842 AUC, below the linear GLM.</li>
-        <li><b>Assumptions matter:</b> LDA and SVM are 0.016–0.017 AUC lower; random forest is over-confident.</li>
+        <li><b>Assumptions matter:</b> LDA and SVM are about 0.010–0.012 AUC lower; random forest is under-confident.</li>
         <li><b>Nonlinearity is real:</b> splines improve the GLM; boosting captures tenure and contract effects.</li>
       </ul>
       <h3 style="margin-top:5mm">Drivers</h3>

@@ -34,7 +34,7 @@ The sample is 26.5% churn (1,869 customers) and 73.5% non-churn (5,174). This im
 
 ## 2.2 Data quality and preprocessing
 
-There are no duplicate rows after removing the identifier. Eleven `TotalCharges` cells (0.16%) are blank because the field is stored as text in the raw file. After the split, these are imputed with the **training-set median** and the same value is applied to the test set; this avoids leakage. All other predictors are complete, so no observations are removed.
+There are 22 duplicate rows once the identifier is removed. They are retained because the file has no stable customer key for distinguishing a repeated customer from two different customers with identical characteristics; the duplicate rate is only 0.31%. Eleven `TotalCharges` cells (0.16%) are blank because the field is stored as text in the raw file. After the split, these are imputed with the **training-set median** and the same value is applied to the test set; this avoids leakage. All other predictors are complete, so no observations are removed.
 
 The service variables `OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies` and `MultipleLines` contain structural levels such as “No internet service” and “No phone service”. These are recoded to “No”: they mean the customer does not have the service, and keeping them as separate levels creates exact linear dependencies among dummy variables. Recoding reduces the design matrix from 30 to 23 columns and makes the coefficients easier to interpret.
 
@@ -49,7 +49,7 @@ A stratified 70/30 split is used: 4,931 customers for training and 2,112 for tes
 | Target | Churn: Yes / No |
 | Churn rate | 26.5% |
 | Missing cells | 11 in TotalCharges (0.16%) |
-| Duplicate rows (excluding ID) | 0 |
+| Duplicate rows (excluding ID) | 22 (retained) |
 | Training / test | 4,931 / 2,112 |
 | Training / test churn | 26.55% / 26.52% |
 
@@ -112,7 +112,8 @@ A random forest averages <i>B</i> deep decision trees. Each tree is grown on a b
 <i>f̂</i><sub>RF</sub>(<i>x</i>) = (1/<i>B</i>) Σ<sub>b=1</sub><sup>B</sup> <i>T</i><sub>b</sub>(<i>x</i>).
 </div>
 
-Random feature selection decorrelates the trees and reduces variance. The out-of-bag (OOB) samples provide an internal estimate of error. I tune <i>m</i> over {2,4,6,8,10}, use 500 trees and a minimum leaf size of 10, and report permutation importance. Random forests capture interactions and nonlinearity without a linearity assumption, but they are less transparent and can be poorly calibrated at the extremes.
+Inside each tree, a split is chosen to maximise the weighted decrease in Gini impurity,
+<i>G</i> = 1 − Σ<sub>k</sub> <i>p̂</i><sub>k</sub><sup>2</sup>, where <i>p̂</i><sub>k</sub> is the proportion of class <i>k</i> in the node. This is the criterion used by <code>ranger</code> for classification. Random feature selection decorrelates the trees and reduces variance. The out-of-bag (OOB) samples provide an internal estimate of error. I tune <i>m</i> over {2,4,6,8,10}, use 500 trees and a minimum leaf size of 10, and report permutation importance. Random forests capture interactions and nonlinearity without a linearity assumption, but they are less transparent and can be poorly calibrated at the extremes.
 
 ## 4.4 Gradient boosting
 
@@ -129,7 +130,8 @@ where each <i>h</i><sub>m</sub> is a small regression tree fitted to the negativ
 &nbsp;&nbsp; <i>p</i> = 1 / (1 + <i>e</i><sup>−<i>F</i></sup>).
 </div>
 
-The learning rate ν = 0.01 shrinks each tree; interaction depth is 3, and the number of trees is chosen by 5-fold cross-validation. Boosting can achieve low bias and capture interactions, but it requires careful tuning and is less interpretable; partial-dependence plots are used to describe its behaviour.
+For this loss the negative gradient is simply the residual
+<i>r</i><sub>i</sub> = <i>y</i><sub>i</sub> − <i>p̂</i><sub>i</sub>, so each new tree is fitted to the current residuals and then added with a small weight. The learning rate ν = 0.01 shrinks each tree; interaction depth is 3, and the number of trees is chosen by 5-fold cross-validation. Boosting can achieve low bias and capture interactions, but it requires careful tuning and is less interpretable; partial-dependence plots are used to describe its behaviour.
 
 ## 4.5 Support vector machine (RBF)
 
@@ -142,7 +144,15 @@ min<sub><i>w</i>,<i>b</i>,<b>ξ</b></sub> ½ ||<i>w</i>||<sup>2</sup> + <i>C</i>
 &nbsp; ξ<sub>i</sub> ≥ 0.
 </div>
 
-The radial kernel <i>K</i>(<i>x</i>,<i>x</i>′) = exp(−γ ||<i>x</i> − <i>x</i>′||<sup>2</sup>) allows a nonlinear boundary. I standardise the predictors and tune <i>C</i> and γ by stratified 5-fold cross-validation on AUC. Class probabilities are obtained by Platt scaling. SVMs are strong in small-to-medium samples but can be sensitive to scaling and probability calibration.
+Its dual is
+
+<div class="equation">
+max<sub><b>α</b></sub> Σ<sub>i</sub> α<sub>i</sub> − ½ Σ<sub>i</sub>Σ<sub>j</sub> α<sub>i</sub>α<sub>j</sub><i>y</i><sub>i</sub><i>y</i><sub>j</sub><i>K</i>(<i>x</i><sub>i</sub>,<i>x</i><sub>j</sub>)
+&nbsp; subject to &nbsp; 0 ≤ α<sub>i</sub> ≤ <i>C</i>, &nbsp; Σ<sub>i</sub> α<sub>i</sub><i>y</i><sub>i</sub> = 0.
+</div>
+
+Only inner products of <i>φ</i>(<i>x</i>) appear, so the kernel trick replaces them with
+<i>K</i>(<i>x</i>,<i>x</i>′) = exp(−γ ||<i>x</i> − <i>x</i>′||<sup>2</sup>) without explicitly constructing the high-dimensional feature map. I standardise the predictors and tune <i>C</i> and γ by stratified 5-fold cross-validation on AUC. Class probabilities are obtained by Platt scaling. SVMs are strong in small-to-medium samples but can be sensitive to scaling and probability calibration.
 
 ## 4.6 Deep neural network
 
@@ -157,7 +167,11 @@ The deep model is a fully connected feed-forward network with two hidden layers:
 </div>
 
 where σ(<i>z</i>) = 1 / (1 + <i>e</i><sup>−<i>z</i></sup>). The loss is binary cross-entropy,
-−(1/<i>n</i>) Σ<sub>i</sub> [<i>y</i><sub>i</sub> log <i>p̂</i><sub>i</sub> + (1 − <i>y</i><sub>i</sub>) log(1 − <i>p̂</i><sub>i</sub>)]. Weights are learned by mini-batch backpropagation with the resilient propagation (RPROP) update, batch size 100 and 300 epochs. The hidden sizes (16,8) and (32,16) are compared by stratified 3-fold CV; the larger network is selected. The implementation does not use dropout, so the network is regularised only by early stopping at a fixed epoch count and by the modest size of the training set. This is a deliberate limitation: with 4,931 training customers, a very large network would overfit.
+−(1/<i>n</i>) Σ<sub>i</sub> [<i>y</i><sub>i</sub> log <i>p̂</i><sub>i</sub> + (1 − <i>y</i><sub>i</sub>) log(1 − <i>p̂</i><sub>i</sub>)]. Backpropagation starts from the output error
+δ<sup>(3)</sup> = <i>p̂</i> − <i>y</i> and propagates it backwards:
+δ<sup>(<i>l</i>)</sup> = (<b>W</b><sup>(<i>l</i>+1)T</sup>δ<sup>(<i>l</i>+1)</sup>) ⊙ σ′(<b>z</b><sup>(<i>l</i>)</sup>),
+so the gradient for a weight matrix is ∂<i>L</i>/∂<b>W</b><sup>(<i>l</i>)</sup> = δ<sup>(<i>l</i>)</sup>(<b>h</b><sup>(<i>l</i>−1)</sup>)<sup>T</sup>.
+Weights are updated by mini-batch gradient descent with momentum (learning rate 0.1, momentum 0.5), batch size 100 and a fixed 300 epochs. The hidden sizes (8,4), (16,8) and (32,16) are compared by stratified 5-fold CV; the largest network is selected. The implementation does not use dropout or validation-based early stopping, so the network is regularised only by the modest architecture and the fixed training budget. This is a deliberate limitation: with 4,931 training customers, a very large network would overfit.
 
 ## 4.7 Validation and metrics
 
@@ -167,28 +181,30 @@ Models are compared on the held-out 30% test set. Discrimination is measured by 
 
 ## 5.1 Model tuning
 
-The random forest selected <i>m</i> = 2 by OOB AUC (0.841); larger <i>m</i> values were slightly worse. Gradient boosting selected 872 trees by 5-fold CV. The SVM selected a low-cost, low-gamma RBF kernel (<i>C</i> = 0.01, γ = 0.001); the 5-fold CV AUC was 0.835. The neural network selected two hidden layers of 32 and 16 units (3-fold CV AUC 0.833) over 16/8.
+The random forest selected <i>m</i> = 2 by OOB AUC (0.841); larger <i>m</i> values were slightly worse. Gradient boosting selected 812 trees by 5-fold CV. The SVM selected an interior point of the extended grid (<i>C</i> = 1, γ = 0.003); the 5-fold CV AUC was 0.836. The neural network compared three architectures by stratified 5-fold CV and selected two hidden layers of 32 and 16 units (CV AUC 0.831) over 16/8 and 8/4.
 
 The linearity test strongly rejects the linear GLM: adding natural splines for tenure, MonthlyCharges and TotalCharges improves the deviance (<i>p</i> &lt; 0.001). The spline GLM raises test AUC from 0.847 to 0.852, so the linear specification is misspecified for prediction, even though it remains useful for description.
 
 ## 5.2 Discrimination, calibration and operating characteristics
 
-<div class="table-caption">**Table 2.** Test-set performance. AUC intervals are 95% DeLong intervals; accuracy, sensitivity and specificity are at each model's training-set Youden threshold. Calibration slope is from a logistic regression of the outcome on the predicted log-odds (1 = perfect).</div>
+<div class="table-caption">**Table 2.** Test-set performance. AUC intervals are 95% DeLong intervals; accuracy, sensitivity and specificity are at each model's Youden threshold, selected on OOB predictions for the random forest, cross-validated predictions for GBM and training predictions otherwise. Calibration slope is from a logistic regression of the outcome on the predicted log-odds (1 = perfect).</div>
 
 | Model | AUC (95% CI) | PR-AUC | Brier | Cal. slope | Accuracy | Sensitivity | Specificity |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Gradient boosting | **0.853** (0.836–0.870) | **0.676** | **0.132** | 1.06 | 0.762 | 0.784 | 0.755 |
+| Gradient boosting | **0.853** (0.836–0.870) | **0.674** | **0.132** | 1.06 | 0.752 | 0.830 | 0.724 |
 | GLM (spline) | 0.852 (0.835–0.869) | 0.663 | 0.133 | 0.98 | 0.764 | 0.775 | 0.760 |
 | Logistic regression | 0.847 (0.829–0.864) | 0.652 | 0.135 | 1.00 | 0.755 | 0.780 | 0.745 |
-| Random forest | 0.846 (0.828–0.864) | 0.666 | 0.135 | 1.20 | 0.760 | 0.750 | 0.764 |
+| Random forest | 0.846 (0.828–0.864) | 0.666 | 0.135 | 1.23 | 0.725 | 0.832 | 0.687 |
 | Deep neural network | 0.842 (0.824–0.860) | 0.642 | 0.137 | 1.05 | 0.737 | 0.811 | 0.710 |
 | LDA | 0.837 (0.818–0.855) | 0.637 | 0.140 | 0.88 | 0.747 | 0.786 | 0.733 |
-| SVM (RBF) | 0.836 (0.817–0.855) | 0.639 | 0.139 | 0.97 | 0.763 | 0.757 | 0.765 |
+| SVM (RBF) | 0.835 (0.816–0.854) | 0.641 | 0.139 | 1.01 | 0.759 | 0.748 | 0.762 |
 
-Gradient boosting has the highest AUC and PR-AUC, but its advantage over the linear GLM is only **0.007 AUC** (DeLong <i>p</i> = 0.011); the spline GLM is statistically indistinguishable from boosting (0.852 vs 0.853, <i>p</i> = 0.43). The deep network is **worse** than the linear GLM (0.842 vs 0.847, <i>p</i> = 0.010) and does not justify its extra complexity. LDA and SVM are the weakest, consistent with their assumptions and the binary/dummy nature of many predictors.
+Gradient boosting has the highest AUC and PR-AUC, but its advantage over the linear GLM is only **0.007 AUC** (DeLong <i>p</i> = 0.010); the spline GLM is statistically indistinguishable from boosting (0.852 vs 0.853, <i>p</i> = 0.43). The deep network is **worse** than the linear GLM (0.842 vs 0.847, <i>p</i> = 0.010) and does not justify its extra complexity. LDA and SVM are the weakest, consistent with their assumptions and the binary/dummy nature of many predictors.
+
+The AUC intervals overlap substantially and the top four point estimates differ by less than 0.01 AUC, so the practical ranking is ambiguous. DeLong tests still detect small differences: boosting and the spline GLM are each about 0.010–0.012 AUC above the linear GLM (<i>p</i> ≈ 0.010–0.012), while boosting versus the spline GLM is not significant (<i>p</i> = 0.43) and the random forest versus the linear GLM is not significant (<i>p</i> = 0.93). The clear losses are SVM/LDA versus the linear GLM and the neural network versus the linear GLM. These intervals are conditional on the fitted models, so they describe test-set sampling variability rather than the additional uncertainty from refitting on a different training sample.
 
 <div class="figure-row">
-<img src="../figures/model_auc_comparison.png" style="width:85%">
+<img src="../figures/model_auc_comparison.png" style="width:70%">
 </div>
 <div class="caption">**Figure 4.** Test-set AUC with 95% DeLong intervals. The top four models overlap substantially.</div>
 
@@ -198,18 +214,18 @@ Gradient boosting has the highest AUC and PR-AUC, but its advantage over the lin
 </div>
 <div class="caption">**Figure 5.** ROC and precision–recall curves on the test set. The curves are close; the PR curve is more informative under class imbalance.</div>
 
-Calibration is good for the GLM, spline GLM, gradient boosting, SVM and neural network (slopes 0.98–1.06). The random forest is over-confident at high predicted risk (slope 1.20), and LDA is under-confident (slope 0.88). The Brier score ranks the models similarly to AUC, with gradient boosting best and LDA/SVM worst.
+Calibration is good for the GLM, spline GLM, gradient boosting, SVM and neural network (slopes 0.98–1.06). A slope above 1 means the predictions are too moderate across the risk range, so the random forest (1.23) is **under-confident**; a slope below 1 means the predictions are too extreme, so LDA (0.88) is **over-confident**. The Brier score ranks the models similarly to AUC, with gradient boosting best and LDA/SVM worst. These diagnostics are the numerical counterpart of the assumptions: the linearity test changes the GLM specification, the VIF explains why some GLM intervals are wide, and the calibration slopes show which models can be used as probabilities rather than only as rankings.
 
 <div class="figure-row">
 <img src="../figures/calibration.png" style="width:80%">
 </div>
 <div class="caption">**Figure 6.** Calibration by deciles of predicted risk. The dashed diagonal is perfect calibration.</div>
 
-At the conventional 0.5 threshold, all models have accuracy near 0.80 but sensitivity only about 0.50, because 0.5 is a high threshold when the event rate is 26.5%. At the training-set Youden threshold (about 0.26–0.30), the best models identify about 78% of churners while correctly classifying about 75% of non-churners. The choice of threshold is therefore a business decision: a retention campaign with limited capacity should choose a higher threshold (higher precision, lower recall), while a broad campaign should choose a lower one.
+At the conventional 0.5 threshold, all models have accuracy near 0.80 but sensitivity only about 0.50, because 0.5 is a high threshold when the event rate is 26.5%. At the out-of-sample Youden thresholds (about 0.22–0.28 for the better models), gradient boosting identifies about 83% of churners while correctly classifying about 72% of non-churners; the random forest reaches 83% sensitivity but only 69% specificity. The choice of threshold is therefore a business decision: a retention campaign with limited capacity should choose a higher threshold (higher precision, lower recall), while a broad campaign should choose a lower one.
 
 ## 5.3 What drives churn?
 
-Gradient-boosting importance and partial dependence agree with the EDA. Tenure is the dominant variable (34% relative importance), followed by fibre-optic internet (19%), electronic-check payment (8%), monthly charges (8%), total charges (7%) and contract type (11% combined). Online security and tech support are protective; paperless billing and senior-citizen status are associated with higher risk.
+Gradient-boosting importance and partial dependence agree with the EDA. Tenure is the dominant variable (33% relative importance), followed by fibre-optic internet (19%), total charges (8%), electronic-check payment (8%), monthly charges (7%) and contract type (12% combined). Online security and tech support are protective; paperless billing and senior-citizen status are associated with higher risk.
 
 <div class="figure-row">
 <img src="../figures/variable_importance.png" style="width:100%">
@@ -235,7 +251,7 @@ The linear GLM odds ratios point in the same direction but must be read cautious
 
 The substantive story is stable across models. Long-tenure customers on two-year contracts are much less likely to churn; month-to-month customers, fibre-optic customers, electronic-check payers and customers without online security or tech support are at higher risk. The tenure partial-dependence curve is steepest in the first 12–24 months, which is exactly where retention spending is likely to have the highest marginal return.
 
-The comparison also illustrates the limits of standard techniques. LDA assumes Gaussian predictors and equal covariance; both assumptions are questionable with binary service indicators, and its AUC is 0.016 below the linear GLM. The SVM is sensitive to kernel/scaling choices and its probability calibration is only approximate. The random forest captures interactions but is over-confident at the high-risk end. The deep network is flexible but data-hungry: with 4,931 training customers and 23 predictors, a 32/16 network does not beat a spline GLM, and its calibration is only slightly worse. This is a useful negative result: deep learning is not automatically the best choice for tabular data of this size.
+The comparison also illustrates the limits of standard techniques. LDA assumes Gaussian predictors and equal covariance; both assumptions are questionable with binary service indicators, and its AUC is 0.010 below the linear GLM. The SVM is sensitive to kernel/scaling choices and its probability calibration is only approximate. The random forest captures interactions but is under-confident at the high-risk end. The deep network is flexible but data-hungry: with 4,931 training customers and 23 predictors, a 32/16 network does not beat a spline GLM, and its calibration is only slightly worse. This is a useful negative result: deep learning is not automatically the best choice for tabular data of this size.
 
 Gradient boosting is the best point estimate, but the gain over the spline GLM is 0.001 AUC and is not statistically distinguishable. The spline GLM is simpler, calibrated, and yields smooth partial effects. For a business that needs a defensible, explainable score, the spline GLM is arguably the better choice; for pure ranking, gradient boosting is reasonable. A linear GLM is only 0.007 AUC behind and is the easiest to communicate, provided its coefficients are not over-interpreted.
 
@@ -247,11 +263,12 @@ Gradient boosting is the best point estimate, but the gain over the spline GLM i
 4. **Structural collinearity.** MonthlyCharges is a function of the service portfolio, and several service indicators are related. GLM coefficients are unstable; VIFs exceed 700 in the full design. Importance and partial dependence are more reliable than individual coefficients.
 5. **Model selection and test reuse.** Hyperparameters were tuned on training data, and the test set was used once for comparison. The reported AUCs are optimistic to the extent that the same test set informed the narrative; a nested CV or external validation would be stronger.
 6. **Deep learning specification.** The network uses a fixed 300-epoch schedule, no dropout, and a small architecture; a larger tuning budget or a Keras implementation with dropout/early stopping might change its ranking. The conclusion is therefore about this reasonable specification, not about deep learning in general.
-7. **Imputation.** Eleven TotalCharges values were median-imputed; the impact is negligible, but multiple imputation would be more principled.
+7. **GBM tuning.** The tree depth (3) and shrinkage (0.01) were fixed a priori; only the number of trees was tuned by cross-validation. A fuller grid could change the GBM ranking slightly.
+8. **Imputation.** Eleven TotalCharges values were median-imputed; the impact is negligible, but multiple imputation would be more principled.
 
 # 7. Conclusion
 
-Churn is predictable at a moderate level: the best model reaches AUC 0.853 and identifies about 78% of churners at a threshold that correctly classifies about 75% of non-churners. The dominant signals are tenure, contract type, fibre-optic internet, electronic-check payment, monthly charges, online security and tech support. A spline GLM is statistically indistinguishable from gradient boosting and is easier to explain; a linear GLM is only slightly worse. The deep neural network does not improve on these models for this tabular dataset. The practical recommendation is to deploy a calibrated GLM or gradient-boosting score, choose the threshold from the retention budget, and monitor calibration and drift over time.
+Churn is predictable at a moderate level: the best model reaches AUC 0.853 and identifies about 83% of churners at a threshold that correctly classifies about 72% of non-churners. The dominant signals are tenure, contract type, fibre-optic internet, electronic-check payment, monthly charges, online security and tech support. A spline GLM is statistically indistinguishable from gradient boosting and is easier to explain; a linear GLM is only slightly worse. The deep neural network does not improve on these models for this tabular dataset. The practical recommendation is to deploy a calibrated GLM or gradient-boosting score, choose the threshold from the retention budget, and monitor calibration and drift over time.
 
 # 8. Reproducibility and GitHub
 
